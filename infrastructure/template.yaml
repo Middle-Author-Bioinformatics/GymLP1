@@ -1,0 +1,454 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  AI personal trainer — API Gateway (HTTP API) + Lambda + DynamoDB + S3 + Cognito.
+  One single-table design carries clients, sessions, readiness, check-ins,
+  messages, the coach-mirrored AI chat, and form-check video submissions;
+  photos and video go browser-to-S3 so no media ever touches Lambda.
+  No VPC and no NAT gateway: nothing here needs a private subnet, and paying for
+  one would double the idle cost of the whole stack.
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: '*'
+    Description: >
+      The front-end origin, e.g. https://main.d1234abcd.amplifyapp.com. Drives
+      both the HTTP API CORS config and the bucket CORS rule. Lock this down
+      before real client data goes in — '*' is a demo convenience, not a setting.
+  PhotoRetentionDays:
+    Type: Number
+    Default: 365
+    Description: >
+      Days to keep progress photos before S3 expires them. Progress photos are
+      the most sensitive thing in this stack, so they get an expiry by default.
+  VideoRetentionDays:
+    Type: Number
+    Default: 180
+    Description: >
+      Days to keep form-check videos under videos/ before S3 expires them. Video
+      is both the bulkiest and the most identifying thing a client uploads, so it
+      expires sooner than photos; the coach's written review survives in DynamoDB
+      after the clip is gone.
+  TrainerId:
+    Type: String
+    Default: demo-trainer
+    Description: >
+      Roster owner written to GSI1PK on client profiles. Single-tenant for now;
+      when Cognito is enforced this comes from the JWT `sub` instead.
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Architectures: [arm64]
+    MemorySize: 512
+    Timeout: 10
+    Tracing: Active
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref TrainerTable
+        PHOTO_BUCKET: !Ref PhotoBucket
+        ALLOWED_ORIGIN: !Ref AllowedOrigin
+        TRAINER_ID: !Ref TrainerId
+        NODE_OPTIONS: --enable-source-maps
+
+Resources:
+  # Single table. Every access pattern in the app is "one client's stuff, in
+  # date order", which is exactly one partition and a sorted range — a table per
+  # entity would turn one query into four.
+  TrainerTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+        - AttributeName: GSI1PK
+          AttributeType: S
+        - AttributeName: GSI1SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        # Roster lookup: profile items only carry GSI1PK/GSI1SK, so this index
+        # stays tiny and GET /clients is a query instead of a full-table scan.
+        - IndexName: GSI1
+          KeySchema:
+            - AttributeName: GSI1PK
+              KeyType: HASH
+            - AttributeName: GSI1SK
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
+  PhotoBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          # PUT for presigned uploads (photos and form-check video), GET so the
+          # browser's <video> element can stream a presigned playback URL back.
+          # Still no public read: both verbs require a valid signature.
+          - AllowedMethods: [PUT, GET]
+            AllowedOrigins: [!Ref AllowedOrigin]
+            AllowedHeaders: ['*']
+            ExposedHeaders: [ETag, Content-Length, Content-Range, Accept-Ranges]
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireProgressPhotos
+            Status: Enabled
+            Prefix: photos/
+            ExpirationInDays: !Ref PhotoRetentionDays
+          # Also sweeps up objects from uploads that were presigned but never
+          # confirmed with POST /videos, which have no DynamoDB row at all.
+          - Id: ExpireFormCheckVideos
+            Status: Enabled
+            Prefix: videos/
+            ExpirationInDays: !Ref VideoRetentionDays
+          - Id: AbortIncompleteUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 3
+
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-users'
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireUppercase: true
+          RequireSymbols: false
+      AdminCreateUserConfig:
+        # Clients are invited by their trainer, not self-served.
+        AllowAdminCreateUserOnly: true
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub '${AWS::StackName}-web'
+      # No secret: a SPA cannot keep one, and SRP never puts the password on the
+      # wire in the first place.
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      SupportedIdentityProviders: [COGNITO]
+      AccessTokenValidity: 1
+      IdTokenValidity: 1
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: hours
+        IdToken: hours
+        RefreshToken: days
+
+  # Trainers see the whole roster; clients see themselves. Nothing reads this
+  # group yet — it exists so authorisation has somewhere to hang when enforced.
+  TrainersGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      GroupName: trainers
+      Description: Coaches who can read and write any client on the roster
+      UserPoolId: !Ref UserPool
+
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowHeaders: [content-type, authorization]
+        AllowMethods: [GET, POST, OPTIONS]
+        MaxAge: 300
+      Auth:
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}'
+              audience:
+                - !Ref UserPoolClient
+        # Demo posture: the authorizer above is fully configured but no route
+        # enforces it, so the front end works with no token. TO ENFORCE, add
+        # this one line here:
+        #   DefaultAuthorizer: CognitoJwt
+        # and have the client send `Authorization: Bearer <idToken>`. Handlers
+        # already treat JWT claims as optional, so no code changes are needed.
+      DefaultRouteSettings:
+        # A single misbehaving client should get 429s, not run up the bill.
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
+
+  ClientsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: clients.handler
+      Description: Roster list, single profile read, and profile create
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainerTable
+      Events:
+        List:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /clients
+            Method: GET
+        Create:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /clients
+            Method: POST
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /clients/{clientId}
+            Method: GET
+
+  SessionsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: sessions.handler
+      Description: Training sessions — date-ranged list, create, and patch
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainerTable
+      Events:
+        List:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /clients/{clientId}/sessions
+            Method: GET
+        Create:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /sessions
+            Method: POST
+        Update:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /sessions/{sessionId}/update
+            Method: POST
+
+  ReadinessFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: readiness.handler
+      Description: Scores the morning check and stores it; mirrors src/lib/training.ts
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainerTable
+      Events:
+        Score:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /readiness
+            Method: POST
+        History:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /clients/{clientId}/readiness
+            Method: GET
+
+  CheckinsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: checkins.handler
+      Description: Weekly body-metric check-ins and their history
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainerTable
+      Events:
+        Create:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /checkins
+            Method: POST
+        History:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /clients/{clientId}/checkins
+            Method: GET
+
+  UploadsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: uploads.handler
+      Description: Issues presigned PUT URLs so progress photos go browser-to-S3
+      Policies:
+        # Write-only: this function never needs to read a client's photos back.
+        - S3WritePolicy:
+            BucketName: !Ref PhotoBucket
+      Events:
+        Presign:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /uploads/presign
+            Method: POST
+
+  MessagesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: messages.handler
+      Description: Records trainer-to-client messages (delivery is not wired yet)
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainerTable
+      Events:
+        Send:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /messages
+            Method: POST
+
+  ChatFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: chat.handler
+      Description: Coach-mirrored AI chat — append, thread history, flag, coach join
+      Policies:
+        # DynamoDB only: the chat transcript never touches S3.
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainerTable
+      Events:
+        Append:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /chat
+            Method: POST
+        History:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /clients/{clientId}/chat
+            Method: GET
+        Flag:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /chat/{messageId}/flag
+            Method: POST
+        Join:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /chat/{clientId}/join
+            Method: POST
+
+  VideosFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: videos.handler
+      Description: Form-check video — presign, submission record, review queue, coach review, playback
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainerTable
+        # Write for the presigned PUT the client uploads with, read for the
+        # presigned GET the coach plays back with. Both are signature-scoped to
+        # one key; the bucket itself stays private.
+        - S3WritePolicy:
+            BucketName: !Ref PhotoBucket
+        - S3ReadPolicy:
+            BucketName: !Ref PhotoBucket
+      Events:
+        Presign:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /videos/presign
+            Method: POST
+        Record:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /videos
+            Method: POST
+        Queue:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /videos
+            Method: GET
+        ByClient:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /clients/{clientId}/videos
+            Method: GET
+        Review:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /videos/{videoId}/review
+            Method: POST
+        Playback:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /videos/{videoId}/playback
+            Method: POST
+
+Outputs:
+  ApiUrl:
+    Description: Set this as VITE_API_BASE_URL in the front end, then rebuild it
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com/prod'
+  TableName:
+    Description: Single DynamoDB table holding every entity
+    Value: !Ref TrainerTable
+  PhotoBucketName:
+    Description: Private bucket for progress photos and form-check video
+    Value: !Ref PhotoBucket
+  UserPoolId:
+    Description: Cognito user pool — needed by Amplify Auth on the front end
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Description: Public SPA client id (no secret)
+    Value: !Ref UserPoolClient
