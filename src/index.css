@@ -5,15 +5,16 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    color-scheme: dark;
   }
   body {
-    @apply bg-slate-50 text-ink antialiased;
+    @apply bg-ink text-steel-100 antialiased;
   }
   * {
     -webkit-tap-highlight-color: transparent;
   }
   :focus-visible {
-    @apply outline-none ring-2 ring-teal ring-offset-2 ring-offset-white;
+    @apply outline-none ring-2 ring-red ring-offset-2 ring-offset-ink;
   }
   /* Numbers are the product here — keep them aligned everywhere. */
   .num {
@@ -23,31 +24,40 @@
 }
 
 @layer components {
+  /* Condensed display face. Headlines and the numbers that matter — nothing else. */
+  .display {
+    font-family: Anton, Archivo, ui-sans-serif, system-ui, sans-serif;
+    font-weight: 400;
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+  }
   .kicker {
-    @apply text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500;
+    @apply text-[11px] font-bold uppercase tracking-[0.16em] text-steel-500;
   }
   .card {
-    @apply rounded-2xl border border-slate-200 bg-white shadow-card;
+    @apply rounded-2xl border border-hair bg-panel shadow-card;
   }
   .field-label {
-    @apply mb-1.5 block text-[13px] font-bold text-ink;
+    @apply mb-1.5 block text-[13px] font-bold text-steel-100;
   }
   .field {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-[15px] text-ink
-      placeholder:text-slate-500 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/25;
+    @apply w-full rounded-xl border border-hair-hi bg-panel-hi px-3.5 py-3 text-[15px] text-steel-100
+      placeholder:text-steel-500 focus:border-red focus:outline-none focus:ring-2 focus:ring-red/25;
   }
   .btn {
     @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 text-[15px]
       font-bold transition active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-45;
   }
-  .btn-volt {
-    @apply btn bg-volt text-ink hover:bg-volt-dark;
+  /* Primary. Red on black, black label — the only red fill on any screen. */
+  .btn-red {
+    @apply btn bg-red text-ink hover:bg-red-dark;
   }
-  .btn-ink {
-    @apply btn bg-ink text-white hover:bg-ink-soft;
+  /* Secondary weight: brushed steel. Used where red would compete. */
+  .btn-steel {
+    @apply btn bg-chrome text-ink hover:bg-steel-200;
   }
   .btn-ghost {
-    @apply btn border border-slate-300 bg-white text-ink hover:border-slate-500;
+    @apply btn border border-hair-hi bg-panel-hi text-steel-100 hover:border-steel-500;
   }
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide;

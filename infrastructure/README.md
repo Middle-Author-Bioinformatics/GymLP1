@@ -1,20 +1,21 @@
 # AI trainer — backend (AWS SAM)
 
-The serverless backend behind the trainer app: an HTTP API in front of eight
+The serverless backend behind the trainer app: an HTTP API in front of nine
 Lambda functions, one DynamoDB table, one private S3 bucket for progress photos
 and form-check video, and a Cognito user pool that is wired up but not yet
 enforced.
 
 ```
 Browser ──► API Gateway (HTTP API, CORS + throttling)
-              ├─ clients.mjs    roster / profile
-              ├─ sessions.mjs   training sessions
-              ├─ readiness.mjs  morning check → score + loadFactor
-              ├─ checkins.mjs   weight, waist, notes, photo count
-              ├─ messages.mjs   trainer → client messages
-              ├─ chat.mjs       AI chat, mirrored to the coach: flag + join
-              ├─ videos.mjs     form-check upload, review queue, playback
-              └─ uploads.mjs    presigned PUT
+              ├─ clients.mjs       roster / profile
+              ├─ sessions.mjs      training sessions
+              ├─ readiness.mjs     morning check → score + loadFactor
+              ├─ checkins.mjs      weight, waist, notes, photo count
+              ├─ measurements.mjs  quarterly body-fat/balance/HR check
+              ├─ messages.mjs      trainer → client messages
+              ├─ chat.mjs          AI chat, mirrored to the coach: flag + join
+              ├─ videos.mjs        form-check upload, review queue, playback
+              └─ uploads.mjs       presigned PUT
                      │                    │
                 DynamoDB (single table)   S3 (private, lifecycle expiry)
 ```
@@ -78,6 +79,8 @@ change needs a rebuild, not just a restart.
 | GET    | `/clients/{clientId}/readiness` | `readiness.mjs` | `?days=30`                                     |
 | POST   | `/checkins`                     | `checkins.mjs`  | 201                                            |
 | GET    | `/clients/{clientId}/checkins`  | `checkins.mjs`  | `?days=180`                                    |
+| POST   | `/measurements`                 | `measurements.mjs` | Validates every field's range, 201; overwrites same-date |
+| GET    | `/clients/{clientId}/measurements` | `measurements.mjs` | `?days=3650`, oldest first             |
 | POST   | `/uploads/presign`              | `uploads.mjs`   | `{uploadUrl, key}`, 15-minute expiry           |
 | POST   | `/messages`                     | `messages.mjs`  | `{id, sentAt}` (201)                           |
 | POST   | `/chat`                         | `chat.mjs`      | `{clientId, author, text, sources?}` → stored message (201) |
@@ -90,6 +93,18 @@ change needs a rebuild, not just a restart.
 | GET    | `/clients/{clientId}/videos`    | `videos.mjs`    | One client's clips, newest first                |
 | POST   | `/videos/{videoId}/review`      | `videos.mjs`    | `{clientId, coachNote, cues?, rating, sk?}` → updated video |
 | POST   | `/videos/{videoId}/playback`    | `videos.mjs`    | `{clientId, key}` → `{url}`, presigned GET, 15 minutes |
+
+### Measurements are validated, not scored
+
+`measurements.mjs` stores the quarterly measurement day as-is; body-fat, lean
+mass, and waist-to-height are derived client-side from the raw tape/scale/HR
+numbers, not computed by this handler. What the handler does own is range
+validation: every numeric field (`weightLb`, `neckIn`, `waistIn`, `hipIn` when
+present, `balanceLSec`, `balanceRSec`, `restingHr`) is checked against a sane
+bound and the whole request is rejected with 400 if any field is missing,
+non-numeric, or out of range — see `RANGES` in `src/measurements.mjs`. Like
+check-ins, one row per client-date: a re-take on the same measurement day
+overwrites rather than appending.
 
 ### Readiness scoring is mirrored, not shared
 
@@ -112,6 +127,7 @@ recovery on.
 | Session        | `CLIENT#<id>`   | `SESSION#<date>#<sessionId>` | —                   | —             |
 | Readiness      | `CLIENT#<id>`   | `READINESS#<date>`           | —                   | —             |
 | Check-in       | `CLIENT#<id>`   | `CHECKIN#<date>`             | —                   | —             |
+| Measurement    | `CLIENT#<id>`   | `MEASUREMENT#<date>`         | —                   | —             |
 | Message        | `CLIENT#<id>`   | `MESSAGE#<iso>`              | —                   | —             |
 | Chat message   | `CLIENT#<id>`   | `CHAT#<iso>#<msgId>`         | —                   | —             |
 | Form-check video | `CLIENT#<id>` | `VIDEO#<iso>#<videoId>`      | `REVIEW#<status>`   | `<iso>#<videoId>` |
@@ -126,6 +142,7 @@ recovery on.
 | All sessions for a client           | `PK = CLIENT#<id>` AND `begins_with(SK, 'SESSION#')`               |
 | Readiness history, last N days      | `PK = CLIENT#<id>` AND `SK BETWEEN 'READINESS#<cutoff>' AND 'READINESS#\uffff'` |
 | Check-in history, last N days       | same shape with the `CHECKIN#` prefix                              |
+| Measurement history, last N days    | same shape with the `MEASUREMENT#` prefix, ascending (oldest first) |
 | Message log for a client            | `PK = CLIENT#<id>` AND `begins_with(SK, 'MESSAGE#')`               |
 | Whole AI chat thread, oldest first  | `PK = CLIENT#<id>` AND `begins_with(SK, 'CHAT#')`, `ScanIndexForward: true` |
 | One client's form-check clips        | `PK = CLIENT#<id>` AND `begins_with(SK, 'VIDEO#')` descending      |

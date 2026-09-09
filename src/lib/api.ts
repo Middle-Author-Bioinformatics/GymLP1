@@ -10,7 +10,7 @@
  * See API-CONTRACT.md for the wire format.
  */
 import { scoreReadiness, type ReadinessInput } from './training';
-import type { ChatMessage, CheckIn, Client, FormVideo, Readiness, Session, VideoRating } from './types';
+import type { ChatMessage, CheckIn, Client, FormVideo, Measurement, Readiness, Session, VideoRating } from './types';
 
 const BASE = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/$/, '');
 export const IS_LIVE = BASE.length > 0;
@@ -64,6 +64,18 @@ export const api = {
     }
     await wait(400);
     return checkIn;
+  },
+
+  async saveMeasurement(clientId: string, measurement: Measurement): Promise<Measurement> {
+    if (IS_LIVE) {
+      try {
+        return await req<Measurement>('/measurements', 'POST', { clientId, ...measurement });
+      } catch {
+        apiState.degraded = true;
+      }
+    }
+    await wait(420);
+    return measurement;
   },
 
   async createClient(client: Client): Promise<Client> {

@@ -24,6 +24,8 @@ handlers must not assume claims are present.
 | GET    | `/clients/{clientId}/readiness`| `?days=30`                                                                   | `Readiness[]`                        |
 | POST   | `/checkins`                   | `{clientId, date, weightLb, waistIn?, notes?, photoKeys?}`                    | `CheckIn` (201)                      |
 | GET    | `/clients/{clientId}/checkins`| `?days=180`                                                                  | `CheckIn[]`                          |
+| POST   | `/measurements`               | `{clientId, date, weightLb, neckIn, waistIn, hipIn?, balanceLSec, balanceRSec, restingHr}` | `Measurement` (201)     |
+| GET    | `/clients/{clientId}/measurements`| `?days=3650`                                                              | `Measurement[]` oldest first         |
 | POST   | `/uploads/presign`            | `{clientId, filename, contentType}`                                          | `{uploadUrl, key}`                   |
 | POST   | `/messages`                   | `{clientId, subject, body, channel}`                                          | `{id, sentAt}` (201)                 |
 | POST   | `/chat`                       | `{clientId, author, text, sources?}` — author is `client`, `ai`, `coach`, or `system`       | `ChatMessage` (201)                  |
@@ -42,6 +44,15 @@ server-side using the same formula as `src/lib/training.ts` → `scoreReadiness(
 Read that file and mirror it exactly; note the formula in a comment in both
 places so they stay in step.
 
+`POST /measurements` validates every numeric field against a sane range and
+rejects the request with 400 if any is out of bounds or non-numeric:
+`weightLb` 50–600, `neckIn` 8–30, `waistIn` 15–80, `hipIn` 20–80 (only checked
+when sent), `balanceLSec`/`balanceRSec` 0–300, `restingHr` 30–220. `hipIn` is
+the only optional field, matching the `Measurement` type — the Navy body-fat
+formula only needs it for the female equation. One measurement per
+client-date: a same-day resubmission overwrites rather than creating a second
+row, the same rule `POST /checkins` uses.
+
 ## Storage shape
 
 Single DynamoDB table, on-demand billing, `PK` (string) + `SK` (string):
@@ -52,6 +63,7 @@ Single DynamoDB table, on-demand billing, `PK` (string) + `SK` (string):
 | Session       | `CLIENT#<id>`   | `SESSION#<date>#<sessionId>`|
 | Readiness     | `CLIENT#<id>`   | `READINESS#<date>`          |
 | Check-in      | `CLIENT#<id>`   | `CHECKIN#<date>`            |
+| Measurement   | `CLIENT#<id>`   | `MEASUREMENT#<date>`        |
 | Message       | `CLIENT#<id>`   | `MESSAGE#<iso>`             |
 | Chat message  | `CLIENT#<id>`   | `CHAT#<iso>#<msgId>`        |
 | Form-check video | `CLIENT#<id>`| `VIDEO#<iso>#<videoId>`     |

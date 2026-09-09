@@ -2,7 +2,7 @@ import { CLIENTS, CLIENT_SIM } from '../data/clients';
 import { getExercise } from '../data/exercises';
 import { EXPERIENCE_FACTOR, STRENGTH_RATIOS, pickBlock, type BlockTemplate } from '../data/program';
 import { findSubstitutions, loadFor, roundToIncrement, scoreReadiness, warmupSets } from './training';
-import type { Client, LoggedSet, Readiness, Session, SessionExercise } from './types';
+import type { Client, LoggedSet, Measurement, Readiness, Session, SessionExercise } from './types';
 
 /* ---------------- deterministic randomness ---------------- */
 
@@ -242,6 +242,8 @@ export interface ClientHistory {
   sessions: BuiltSession[];
   readiness: Readiness[];
   checkIns: { date: string; weightLb: number; waistIn?: number; notes?: string }[];
+  /** Quarterly measurement days: tape, scale, stopwatch, pulse. */
+  measurements: Measurement[];
 }
 
 export function buildHistory(client: Client): ClientHistory {
@@ -325,8 +327,42 @@ export function buildHistory(client: Client): ClientHistory {
     });
   }
 
-  return { client, block, sessions, readiness, checkIns };
+  /* Measurement days. Anchored to five evenly spaced check-ins so every
+   * measurement has a real scale weight behind it rather than a clamped one.
+   * BALANCE_BIAS gives one client a genuine left/right gap for the coach view. */
+  const measurements: Measurement[] = [];
+  const baseBalance = client.age < 40 ? 44 : client.age < 50 ? 34 : 26;
+  const bias = BALANCE_BIAS[client.id] ?? 1;
+  const anchorCount = Math.min(5, checkIns.length);
+  for (let i = 0; i < anchorCount; i++) {
+    const ci = checkIns[Math.round((i * (checkIns.length - 1)) / Math.max(1, anchorCount - 1))];
+    const rr = rng(`${client.id}|${ci.date}|ms`);
+    const trained = (sim?.adherence ?? 0) > 0.6;
+    const gain = trained ? i : 0;
+    const waistIn = ci.waistIn ?? client.heightIn * 0.48;
+    const balance = baseBalance + gain * 2.4;
+    measurements.push({
+      date: ci.date,
+      weightLb: ci.weightLb,
+      neckIn: Math.round(((client.sex === 'm' ? 15.4 : 12.9) + (rr() - 0.5) * 0.2) * 10) / 10,
+      waistIn,
+      hipIn: client.sex === 'f' ? Math.round(waistIn * 1.24 * 10) / 10 : undefined,
+      balanceLSec: Math.round(balance + (rr() - 0.5) * 3),
+      balanceRSec: Math.round((balance + (rr() - 0.5) * 3) * bias),
+      restingHr: Math.round(70 - gain * 1.8 + (rr() - 0.5) * 3),
+    });
+  }
+
+  return { client, block, sessions, readiness, checkIns, measurements };
 }
+
+/**
+ * A deliberate left/right balance gap for one client, so the asymmetry alert
+ * has something real to fire on in the demo.
+ */
+const BALANCE_BIAS: Record<string, number> = {
+  clt_dev: 0.74,
+};
 
 export function buildAllHistories(): Record<string, ClientHistory> {
   const out: Record<string, ClientHistory> = {};

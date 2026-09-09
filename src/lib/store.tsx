@@ -17,6 +17,7 @@ import { assistantReply } from './assistant';
 import { seedChats, seedVideos } from './seedChat';
 import { loadFor, roundToIncrement } from './training';
 import type {
+  Measurement,
   Alert,
   ChatMessage,
   ClientAnalytics,
@@ -64,6 +65,8 @@ interface Ctx {
   sendDraft: (id: string) => Promise<void>;
   dismissDraft: (id: string) => void;
   addClient: (client: Client) => Promise<void>;
+  /** Log a measurement day for the demo client. */
+  addMeasurement: (m: Measurement) => Promise<void>;
   chats: Record<string, ChatMessage[]>;
   coachJoined: Record<string, boolean>;
   askAssistant: (text: string) => Promise<void>;
@@ -376,6 +379,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [videos, pushToast],
   );
 
+  const addMeasurement = useCallback(
+    async (m: Measurement) => {
+      const saved = await api.saveMeasurement(me.id, m);
+      setHistories((prev) => {
+        const h = prev[me.id];
+        if (!h) return prev;
+        const measurements = [...h.measurements.filter((x) => x.date !== saved.date), saved].sort((a, b) =>
+          a.date.localeCompare(b.date),
+        );
+        return { ...prev, [me.id]: { ...h, measurements } };
+      });
+      pushToast('Measurements logged');
+    },
+    [me.id, pushToast],
+  );
+
   const addClient = useCallback(
     async (client: Client) => {
       const saved = await api.createClient(client);
@@ -410,6 +429,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     sendDraft,
     dismissDraft,
     addClient,
+    addMeasurement,
     chats,
     coachJoined,
     askAssistant,
@@ -453,6 +473,7 @@ function buildEmptyHistory(client: Client): ClientHistory {
     sessions: [],
     readiness: [],
     checkIns: [],
+    measurements: [],
   };
 }
 

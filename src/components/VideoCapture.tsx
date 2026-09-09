@@ -48,8 +48,8 @@ export function VideoCapture({
       />
 
       {latest?.status === 'reviewed' ? (
-        <div className="rounded-xl border-2 border-teal bg-teal/[0.06] p-3.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-teal-dark">
+        <div className="rounded-xl border-2 border-ember bg-ember/[0.09] p-3.5">
+          <p className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wide text-ember">
             <Icon name="check" className="h-3.5 w-3.5" strokeWidth={3} />
             {TRAINER.name.split(' ')[0]} reviewed your set
           </p>
@@ -57,7 +57,7 @@ export function VideoCapture({
           {latest.cues && latest.cues.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-1.5">
               {latest.cues.map((c) => (
-                <li key={c} className="chip bg-white text-ink">
+                <li key={c} className="chip bg-panel text-steel-100">
                   {c}
                 </li>
               ))}
@@ -66,15 +66,15 @@ export function VideoCapture({
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="mt-3 text-[13px] font-extrabold text-teal-dark underline"
+            className="mt-3 text-[13px] font-extrabold text-ember underline"
           >
             Send another
           </button>
         </div>
       ) : latest?.status === 'pending' ? (
-        <div className="flex items-center gap-2.5 rounded-xl bg-slate-100 px-3.5 py-3">
-          <Icon name="clock" className="h-4 w-4 shrink-0 text-slate-500" />
-          <span className="text-[13.5px] font-bold text-slate-700">
+        <div className="flex items-center gap-2.5 rounded-xl bg-panel-hi px-3.5 py-3">
+          <Icon name="clock" className="h-4 w-4 shrink-0 text-steel-500" />
+          <span className="text-[13.5px] font-bold text-steel-300">
             With {TRAINER.name.split(' ')[0]} for review
           </span>
         </div>

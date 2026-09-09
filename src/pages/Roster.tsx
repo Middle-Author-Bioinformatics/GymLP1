@@ -2,8 +2,10 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Legend, LineChart, type Series } from '../components/Chart';
 import { Icon } from '../components/Icon';
+import { RiskBreakdown } from '../components/RiskExplainer';
 import { Card, RiskBadge, Stat } from '../components/ui';
 import { getExercise } from '../data/exercises';
+import { CHART } from '../lib/palette';
 import { useStore } from '../lib/store';
 
 export function Roster() {
@@ -36,7 +38,7 @@ export function Roster() {
     <div className="space-y-5">
       <header>
         <p className="kicker">Sorted by who needs you</p>
-        <h1 className="mt-1 text-[30px] font-extrabold leading-none tracking-[-0.035em]">
+        <h1 className="display mt-1.5 text-[34px] leading-[0.92]">
           {rows.length} clients
         </h1>
       </header>
@@ -59,33 +61,33 @@ export function Roster() {
           const clientAlerts = alerts.filter((x) => x.clientId === client.id);
           const clientDrafts = drafts.filter((d) => d.clientId === client.id && d.status === 'draft');
           const weightSeries: Series[] = [
-            { name: 'Scale', color: '#C2CAD6', points: a.weightTrend.map((p) => ({ date: p.date, value: p.raw })), width: 1.6 },
-            { name: 'Trend', color: '#0B0E13', points: a.weightTrend.map((p) => ({ date: p.date, value: p.smoothed })) },
+            { name: 'Scale', color: CHART.raw, points: a.weightTrend.map((p) => ({ date: p.date, value: p.raw })), width: 1.6 },
+            { name: 'Trend', color: CHART.trend, points: a.weightTrend.map((p) => ({ date: p.date, value: p.smoothed })) },
           ];
           const topLift = Object.keys(a.e1rm)[0];
 
           return (
             <li key={client.id}>
-              <Card className={open ? '!border-ink !border-2' : ''}>
+              <Card className={open ? '!border-steel-200 !border-2' : ''}>
                 <button
                   type="button"
                   onClick={() => setFocusClientId(open ? null : client.id)}
                   className="flex w-full items-center gap-3 text-left"
                 >
-                  <span className="num flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink text-[14px] font-extrabold text-volt">
+                  <span className="num flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-panel-hi text-[14px] font-extrabold text-red">
                     {client.avatarInitials}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="text-[16px] font-extrabold tracking-[-0.01em]">{client.name}</span>
                       {a.churnRisk >= 45 && <RiskBadge risk={a.churnRisk} />}
-                      {!client.screening.cleared && <span className="chip bg-coral-soft text-coral-dark">Not cleared</span>}
-                      {a.needsDeload && <span className="chip bg-amber-soft text-[#8A5D00]">Deload due</span>}
+                      {!client.screening.cleared && <span className="chip bg-red-soft text-red-300">Not cleared</span>}
+                      {a.needsDeload && <span className="chip bg-amber-soft text-amber">Deload due</span>}
                       {a.blockWeeksRemaining <= 1 && client.screening.cleared && (
-                        <span className="chip bg-teal/15 text-teal-dark">Block ending</span>
+                        <span className="chip bg-ember/15 text-ember">Block ending</span>
                       )}
                     </span>
-                    <span className="num mt-0.5 block text-[12.5px] text-slate-500">
+                    <span className="num mt-0.5 block text-[12.5px] text-steel-500">
                       {client.plan} · {client.blockName} ·{' '}
                       {a.sessionsPlanned > 0
                         ? `${Math.round(a.adherence4wk * 100)}% adherence`
@@ -95,11 +97,11 @@ export function Roster() {
                         : ' · never logged'}
                     </span>
                   </span>
-                  <Icon name="arrow" className={`h-4 w-4 shrink-0 text-slate-400 transition ${open ? 'rotate-90' : ''}`} />
+                  <Icon name="arrow" className={`h-4 w-4 shrink-0 text-steel-600 transition ${open ? 'rotate-90' : ''}`} />
                 </button>
 
                 {open && (
-                  <div className="mt-4 animate-fade-up space-y-4 border-t border-slate-100 pt-4">
+                  <div className="mt-4 animate-fade-up space-y-4 border-t border-hair pt-4">
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                       <Stat
                         label="Adherence"
@@ -120,6 +122,8 @@ export function Roster() {
                       />
                     </div>
 
+                    <RiskBreakdown risk={a.churnRisk} factors={a.churnFactors} />
+
                     {a.weightTrend.length > 2 && (
                       <div>
                         <p className="kicker">Bodyweight</p>
@@ -132,7 +136,7 @@ export function Roster() {
                       <div>
                         <p className="kicker">{getExercise(topLift).name} — estimated 1RM</p>
                         <LineChart
-                          series={[{ name: 'e1RM', color: '#2FD4C0', points: a.e1rm[topLift] }]}
+                          series={[{ name: 'e1RM', color: CHART.accent, points: a.e1rm[topLift] }]}
                           height={150}
                         />
                       </div>
@@ -147,7 +151,7 @@ export function Roster() {
                               <Icon
                                 name="alert"
                                 className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                                  al.severity === 'high' ? 'text-coral-dark' : 'text-amber'
+                                  al.severity === 'high' ? 'text-red-300' : 'text-amber'
                                 }`}
                               />
                               <span>
@@ -161,7 +165,7 @@ export function Roster() {
 
                     <div className="flex flex-wrap gap-2">
                       {clientDrafts.length > 0 && (
-                        <button type="button" onClick={() => navigate('/messages')} className="btn-ink min-h-[42px] px-4 text-[13.5px]">
+                        <button type="button" onClick={() => navigate('/messages')} className="btn-steel min-h-[42px] px-4 text-[13.5px]">
                           <Icon name="mail" className="h-4 w-4" />
                           {clientDrafts.length} message{clientDrafts.length > 1 ? 's' : ''} drafted
                         </button>

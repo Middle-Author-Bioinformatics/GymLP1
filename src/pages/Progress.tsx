@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { BenchmarkPanel } from '../components/BenchmarkPanel';
 import { BarChart, Legend, LineChart, type Series } from '../components/Chart';
 import { Icon } from '../components/Icon';
 import { Card, Stat } from '../components/ui';
 import { getExercise } from '../data/exercises';
+import { CHART } from '../lib/palette';
 import { useStore } from '../lib/store';
 
 export function Progress() {
@@ -14,15 +16,15 @@ export function Progress() {
   if (!a) return null;
 
   const weight: Series[] = [
-    { name: 'Scale', color: '#C2CAD6', points: a.weightTrend.map((p) => ({ date: p.date, value: p.raw })), width: 1.8 },
-    { name: 'Trend', color: '#0B0E13', points: a.weightTrend.map((p) => ({ date: p.date, value: p.smoothed })) },
+    { name: 'Scale', color: CHART.raw, points: a.weightTrend.map((p) => ({ date: p.date, value: p.raw })), width: 1.8 },
+    { name: 'Trend', color: CHART.trend, points: a.weightTrend.map((p) => ({ date: p.date, value: p.smoothed })) },
   ];
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <header>
         <p className="kicker">Last 4 weeks</p>
-        <h1 className="mt-1 text-[32px] font-extrabold leading-none tracking-[-0.035em]">
+        <h1 className="display mt-1.5 text-[38px] leading-[0.92]">
           {a.weeklyRateLb > 0 ? '+' : ''}
           {a.weeklyRateLb} lb / wk
         </h1>
@@ -42,6 +44,8 @@ export function Progress() {
         </div>
       </Card>
 
+      <BenchmarkPanel />
+
       <Card>
         <p className="kicker">Estimated 1RM</p>
         <div className="scrollbar-none mt-2 flex gap-2 overflow-x-auto pb-1">
@@ -52,7 +56,7 @@ export function Progress() {
               onClick={() => setLift(id)}
               aria-pressed={lift === id}
               className={`shrink-0 rounded-full border-2 px-3 py-1.5 text-[12.5px] font-bold ${
-                lift === id ? 'border-ink bg-ink text-white' : 'border-slate-200 text-slate-600'
+                lift === id ? 'border-steel-200 bg-panel-hi text-steel-100' : 'border-hair text-steel-400'
               }`}
             >
               {getExercise(id).name}
@@ -61,12 +65,12 @@ export function Progress() {
         </div>
         <div className="mt-2">
           <LineChart
-            series={lift ? [{ name: 'e1RM', color: '#2FD4C0', points: a.e1rm[lift] ?? [] }] : []}
+            series={lift ? [{ name: 'e1RM', color: CHART.accent, points: a.e1rm[lift] ?? [] }] : []}
             format={(n) => `${Math.round(n)}`}
           />
         </div>
         {a.plateaus.some((p) => p.exerciseId === lift) && (
-          <p className="mt-1 text-[12.5px] font-bold text-[#B07400]">
+          <p className="mt-1 text-[12.5px] font-bold text-amber">
             Flat {a.plateaus.find((p) => p.exerciseId === lift)?.weeks} weeks
           </p>
         )}
@@ -85,12 +89,12 @@ export function Progress() {
       {a.prs.length > 0 && (
         <Card>
           <p className="kicker">Records</p>
-          <ul className="mt-2 divide-y divide-slate-100">
+          <ul className="mt-2 divide-y divide-hair">
             {a.prs
               .sort((x, y) => y.value - x.value)
               .map((pr) => (
                 <li key={pr.exerciseId} className="flex items-center gap-3 py-2.5">
-                  <Icon name="trophy" className="h-4 w-4 shrink-0 text-volt-dark" />
+                  <Icon name="trophy" className="h-4 w-4 shrink-0 text-red" />
                   <span className="min-w-0 flex-1 text-[14.5px] font-bold">{getExercise(pr.exerciseId).name}</span>
                   <span className="num text-[15px] font-extrabold">{pr.value}</span>
                 </li>

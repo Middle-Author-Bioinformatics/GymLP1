@@ -45,9 +45,9 @@ export function Chats() {
     <div className="space-y-4">
       <header>
         <p className="kicker">Every client message, mirrored</p>
-        <h1 className="mt-1 text-[30px] font-extrabold leading-none tracking-[-0.035em]">
+        <h1 className="display mt-1.5 text-[34px] leading-[0.92]">
           {threads.length} threads
-          {flaggedCount > 0 && <span className="ml-2 text-coral-dark">· {flaggedCount} to correct</span>}
+          {flaggedCount > 0 && <span className="ml-2 text-red-300">· {flaggedCount} to correct</span>}
         </h1>
       </header>
 
@@ -62,15 +62,15 @@ export function Chats() {
               onClick={() => setOpenId(client.id)}
               aria-pressed={openId === client.id}
               className={`shrink-0 rounded-xl border-2 px-3.5 py-2.5 text-left transition ${
-                openId === client.id ? 'border-ink bg-ink text-white' : 'border-slate-200 bg-white'
+                openId === client.id ? 'border-steel-200 bg-panel-hi text-steel-100' : 'border-hair bg-panel'
               }`}
             >
               <span className="flex items-center gap-2 text-[13.5px] font-extrabold">
                 {client.name.split(' ')[0]}
-                {needsFix && <span className="h-2 w-2 rounded-full bg-coral" />}
+                {needsFix && <span className="h-2 w-2 rounded-full bg-red" />}
                 {escalated && !needsFix && <span className="h-2 w-2 rounded-full bg-amber" />}
               </span>
-              <span className={`num block text-[11.5px] ${openId === client.id ? 'text-slate-300' : 'text-slate-500'}`}>
+              <span className={`num block text-[11.5px] ${openId === client.id ? 'text-steel-700' : 'text-steel-500'}`}>
                 {messages.length} messages
               </span>
             </button>
@@ -80,13 +80,13 @@ export function Chats() {
 
       {active && (
         <Card>
-          <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-            <span className="num flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-[12.5px] font-extrabold text-volt">
+          <div className="flex items-center gap-2 border-b border-hair pb-3">
+            <span className="num flex h-9 w-9 items-center justify-center rounded-xl bg-panel-hi text-[12.5px] font-extrabold text-red">
               {active.client.avatarInitials}
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-extrabold leading-tight">{active.client.name}</p>
-              <p className="text-[11.5px] font-bold uppercase tracking-wide text-slate-500">
+              <p className="text-[11.5px] font-bold uppercase tracking-wide text-steel-500">
                 {coachJoined[active.client.id] ? 'You are in this thread' : 'Assistant is answering'}
               </p>
             </div>
@@ -94,7 +94,7 @@ export function Chats() {
               <button
                 type="button"
                 onClick={() => void joinChat(active.client.id)}
-                className="btn-volt h-10 min-h-0 px-3.5 text-[13px]"
+                className="btn-red h-10 min-h-0 px-3.5 text-[13px]"
               >
                 Join chat
               </button>
@@ -105,7 +105,7 @@ export function Chats() {
             {active.messages.map((m) => {
               if (m.author === 'system') {
                 return (
-                  <p key={m.id} className="text-center text-[11.5px] font-bold uppercase tracking-wide text-slate-500">
+                  <p key={m.id} className="text-center text-[11.5px] font-bold uppercase tracking-wide text-steel-500">
                     {m.text}
                   </p>
                 );
@@ -117,23 +117,23 @@ export function Chats() {
                     <span
                       className={`chip ${
                         m.author === 'client'
-                          ? 'bg-slate-100 text-slate-700'
+                          ? 'bg-panel-hi text-steel-300'
                           : m.author === 'coach'
-                            ? 'bg-teal/15 text-teal-dark'
+                            ? 'bg-ember/15 text-ember'
                             : m.flagged
-                              ? 'bg-coral text-white'
-                              : 'bg-ink text-volt'
+                              ? 'bg-red text-ink'
+                              : 'bg-panel-hi text-red'
                       }`}
                     >
                       {m.author === 'client' ? active.client.name.split(' ')[0] : m.author === 'coach' ? 'You' : 'AI'}
                     </span>
-                    {m.escalated && <span className="chip bg-amber-soft text-[#8A5D00]">Escalated</span>}
-                    {m.flagged && !corrected && <span className="chip bg-coral-soft text-coral-dark">Needs correction</span>}
-                    {m.correctsId && <span className="chip bg-volt-soft text-[#4B6A00]">Correction</span>}
+                    {m.escalated && <span className="chip bg-amber-soft text-amber">Escalated</span>}
+                    {m.flagged && !corrected && <span className="chip bg-red-soft text-red-300">Needs correction</span>}
+                    {m.correctsId && <span className="chip bg-panel-hi text-chrome">Correction</span>}
                   </div>
                   <p className="mt-1 text-[14.5px] leading-relaxed">{m.text}</p>
                   {m.sources && (
-                    <p className="num mt-1 text-[11.5px] text-slate-500">Grounded in: {m.sources.join(' · ')}</p>
+                    <p className="num mt-1 text-[11.5px] text-steel-500">Grounded in: {m.sources.join(' · ')}</p>
                   )}
                   {m.author === 'ai' && !m.flagged && (
                     <button
@@ -142,7 +142,7 @@ export function Chats() {
                         flagMessage(active.client.id, m.id);
                         setCorrecting(m.id);
                       }}
-                      className="mt-1 text-[12.5px] font-bold text-coral-dark underline"
+                      className="mt-1 text-[12.5px] font-bold text-red-300 underline"
                     >
                       Mark inaccurate
                     </button>
@@ -153,9 +153,9 @@ export function Chats() {
             <div ref={endRef} />
           </div>
 
-          <div className="border-t border-slate-100 pt-3">
+          <div className="border-t border-hair pt-3">
             {correcting && (
-              <p className="mb-2 text-[12.5px] font-bold text-coral-dark">
+              <p className="mb-2 text-[12.5px] font-bold text-red-300">
                 Writing a correction — the client sees this instead of the flagged answer.
               </p>
             )}
@@ -170,7 +170,7 @@ export function Chats() {
                   if (e.key === 'Enter') void send();
                 }}
               />
-              <button type="button" onClick={() => void send()} disabled={!text.trim()} className="btn-ink px-4">
+              <button type="button" onClick={() => void send()} disabled={!text.trim()} className="btn-steel px-4">
                 <Icon name="send" className="h-4 w-4" />
                 <span className="sr-only">Send</span>
               </button>

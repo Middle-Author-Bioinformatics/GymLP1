@@ -2,7 +2,7 @@ import { CLIENT_SIM } from '../data/clients';
 import { getExercise } from '../data/exercises';
 import { daysBetween, iso, parseIso, TODAY, type ClientHistory } from './history';
 import { backCalculatedTdee, e1rm } from './training';
-import type { ClientAnalytics, Muscle, Session } from './types';
+import type { ClientAnalytics, Muscle, RiskFactor, Session } from './types';
 
 const KEY_LIFTS = ['back-squat', 'bench-press', 'deadlift', 'overhead-press', 'romanian-deadlift', 'leg-press', 'db-bench'];
 
@@ -136,36 +136,49 @@ export function computeAnalytics(history: ClientHistory): ClientAnalytics {
   }));
   const needsDeload = recentRpe >= 8.6 || (olderRpe > 0 && recentRpe - olderRpe >= 0.6 && plateaus.length > 0);
 
-  /* ---- churn risk ---- */
-  let churnRisk = 0;
-  const churnReasons: string[] = [];
+  /* ---- at-risk score ----
+   * Additive, capped, and fully itemised. Every point that lands on a client
+   * carries a label and a number so the coach can audit the total instead of
+   * trusting it. RISK_RULES below is the same rule book, published in the UI. */
+  const churnFactors: RiskFactor[] = [];
+  const add = (label: string, points: number, detail: string) => churnFactors.push({ label, points, detail });
+
   if (lastLoggedDaysAgo === null) {
-    churnRisk += 40;
-    churnReasons.push('Has never logged a session');
+    add('Never logged', 40, 'No completed session on record');
   } else if (lastLoggedDaysAgo >= 10) {
-    churnRisk += 45;
-    churnReasons.push(`No session logged in ${lastLoggedDaysAgo} days`);
+    add('Gone quiet', 45, `No session logged in ${lastLoggedDaysAgo} days`);
   } else if (lastLoggedDaysAgo >= 6) {
-    churnRisk += 25;
-    churnReasons.push(`Quiet for ${lastLoggedDaysAgo} days`);
+    add('Slowing down', 25, `Quiet for ${lastLoggedDaysAgo} days`);
   }
   if (adherence4wk < 0.5) {
-    churnRisk += 30;
-    churnReasons.push(`${Math.round(adherence4wk * 100)}% adherence over four weeks`);
+    add('Adherence under 50%', 30, `${Math.round(adherence4wk * 100)}% of planned sessions over four weeks`);
   } else if (adherence4wk < 0.7) {
-    churnRisk += 15;
-    churnReasons.push(`Adherence slipped to ${Math.round(adherence4wk * 100)}%`);
+    add('Adherence under 70%', 15, `${Math.round(adherence4wk * 100)}% of planned sessions over four weeks`);
   }
   const adherenceTrend = Math.round((adherence4wk - priorAdherence) * 100);
   if (adherenceTrend <= -15) {
-    churnRisk += 15;
-    churnReasons.push(`Down ${Math.abs(adherenceTrend)} points versus the prior month`);
+    add('Falling off', 15, `Down ${Math.abs(adherenceTrend)} points versus the prior month`);
   }
   if (client.joinedDaysAgo < 30 && adherence4wk < 0.8) {
-    churnRisk += 10;
-    churnReasons.push('Still inside the first 30 days, when habits are fragile');
+    add('New and wobbling', 10, 'Inside the first 30 days, when the habit is not built yet');
   }
-  churnRisk = Math.min(99, churnRisk);
+  const churnRisk = Math.min(99, churnFactors.reduce((sum, f) => sum + f.points, 0));
+  const churnReasons = churnFactors.map((f) => f.detail);
+
+  /* ---- streak: consecutive finished weeks at or above target ----
+   * Counted backwards from the most recent complete week. The current week is
+   * excluded because it is not over yet, and a streak that can be lost by
+   * Wednesday is a punishment, not a reward. */
+  let weekStreak = 0;
+  const weeksElapsed = sim?.weeksElapsed ?? 0;
+  for (let w = weeksElapsed - 1; w >= 1; w--) {
+    const inWeek = past.filter((x) => x.week === w);
+    if (inWeek.length === 0) break;
+    const done = inWeek.filter((x) => x.status === 'complete').length;
+    // Hitting three of four counts. Perfection is not the bar.
+    if (done >= Math.max(1, Math.ceil(inWeek.length * 0.75))) weekStreak++;
+    else break;
+  }
 
   const blockWeeksRemaining = Math.max(0, block.weeks - (sim?.weeksElapsed ?? 0));
 
@@ -185,6 +198,8 @@ export function computeAnalytics(history: ClientHistory): ClientAnalytics {
     prs,
     churnRisk,
     churnReasons,
+    churnFactors,
+    weekStreak,
     plateaus,
     needsDeload,
     blockWeeksRemaining,
@@ -219,3 +234,31 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
 };
 
 export { isoWeekLabel };
+
+/**
+ * The at-risk rule book, published so the coach view can show it verbatim.
+ * Points are additive and capped at 99. These thresholds are a starting
+ * position, not a finding — they are meant to be tuned against real
+ * cancellations once there are any.
+ */
+export const RISK_RULES: { label: string; trigger: string; points: number }[] = [
+  { label: 'Never logged', trigger: 'No completed session on record', points: 40 },
+  { label: 'Gone quiet', trigger: '10+ days since the last logged session', points: 45 },
+  { label: 'Slowing down', trigger: '6–9 days since the last logged session', points: 25 },
+  { label: 'Adherence under 50%', trigger: 'Under half of planned sessions in four weeks', points: 30 },
+  { label: 'Adherence under 70%', trigger: '50–69% of planned sessions in four weeks', points: 15 },
+  { label: 'Falling off', trigger: 'Adherence down 15+ points versus the prior month', points: 15 },
+  { label: 'New and wobbling', trigger: 'Under 30 days on the roster and below 80% adherence', points: 10 },
+];
+
+/** Where the score turns into a coach action. */
+export const RISK_BANDS = [
+  { min: 70, label: 'Act today', tone: 'flag' as const },
+  { min: 45, label: 'Watch this week', tone: 'watch' as const },
+  { min: 1, label: 'Steady', tone: 'ok' as const },
+  { min: 0, label: 'No signal', tone: 'good' as const },
+];
+
+export function riskBand(risk: number) {
+  return RISK_BANDS.find((b) => risk >= b.min) ?? RISK_BANDS[RISK_BANDS.length - 1];
+}

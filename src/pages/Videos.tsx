@@ -20,23 +20,24 @@ const CUES = [
 ];
 
 const RATINGS: { id: VideoRating; label: string; cls: string }[] = [
-  { id: 'good', label: 'Good rep', cls: 'border-volt-dark bg-volt text-ink' },
+  { id: 'good', label: 'Good rep', cls: 'border-chrome bg-chrome text-ink' },
   { id: 'fix', label: 'Needs a fix', cls: 'border-amber bg-amber text-ink' },
-  { id: 'stop', label: 'Stop this lift', cls: 'border-coral bg-coral text-white' },
+  { id: 'stop', label: 'Stop this lift', cls: 'border-red bg-red text-ink' },
 ];
 
 export function Videos() {
   const { videos, clients, reviewVideo } = useStore();
-  const [draft, setDraft] = useState<Record<string, { note: string; cues: string[]; rating: VideoRating }>>({});
+  const [draft, setDraft] = useState<Record<string, { note: string; cues: string[]; rating: VideoRating | null }>>({});
   const [sending, setSending] = useState<string | null>(null);
 
   const pending = videos.filter((v) => v.status === 'pending');
   const reviewed = videos.filter((v) => v.status === 'reviewed');
 
   function state(id: string) {
-    return draft[id] ?? { note: '', cues: [], rating: 'fix' as VideoRating };
+    // No verdict is preselected: a default rating biases the label data.
+    return draft[id] ?? { note: '', cues: [], rating: null as VideoRating | null };
   }
-  function update(id: string, patch: Partial<{ note: string; cues: string[]; rating: VideoRating }>) {
+  function update(id: string, patch: Partial<{ note: string; cues: string[]; rating: VideoRating | null }>) {
     setDraft((d) => ({ ...d, [id]: { ...state(id), ...patch } }));
   }
 
@@ -44,7 +45,7 @@ export function Videos() {
     <div className="space-y-4">
       <header>
         <p className="kicker">Form review queue</p>
-        <h1 className="mt-1 text-[30px] font-extrabold leading-none tracking-[-0.035em]">
+        <h1 className="display mt-1.5 text-[34px] leading-[0.92]">
           {pending.length} to review
         </h1>
       </header>
@@ -61,22 +62,22 @@ export function Videos() {
             <li key={v.id}>
               <Card>
                 <div className="flex items-center gap-2.5">
-                  <span className="num flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-[12.5px] font-extrabold text-volt">
+                  <span className="num flex h-9 w-9 items-center justify-center rounded-xl bg-panel-hi text-[12.5px] font-extrabold text-red">
                     {client?.avatarInitials ?? '??'}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-[15px] font-extrabold leading-tight">{getExercise(v.exerciseId).name}</p>
-                    <p className="num text-[12px] font-semibold text-slate-500">
+                    <p className="num text-[12px] font-semibold text-steel-500">
                       {client?.name.split(' ')[0]} · {v.setContext} · {v.sizeMb >= 1 ? `${v.sizeMb} MB` : '<1 MB'}
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-3 overflow-hidden rounded-xl bg-ink">
+                <div className="mt-3 overflow-hidden rounded-xl bg-panel-hi">
                   {v.url ? (
-                    <video src={v.url} controls playsInline className="aspect-video w-full bg-ink" />
+                    <video src={v.url} controls playsInline className="aspect-video w-full bg-panel-hi" />
                   ) : (
-                    <div className="flex aspect-video w-full items-center justify-center text-slate-500">
+                    <div className="flex aspect-video w-full items-center justify-center text-steel-500">
                       <Icon name="play" className="h-8 w-8" />
                     </div>
                   )}
@@ -90,7 +91,7 @@ export function Videos() {
                       onClick={() => update(v.id, { rating: r.id })}
                       aria-pressed={s.rating === r.id}
                       className={`h-11 flex-1 rounded-xl border-2 text-[13px] font-extrabold transition ${
-                        s.rating === r.id ? r.cls : 'border-slate-200 bg-white text-slate-500'
+                        s.rating === r.id ? r.cls : 'border-hair bg-panel text-steel-500'
                       }`}
                     >
                       {r.label}
@@ -110,7 +111,7 @@ export function Videos() {
                         }
                         aria-pressed={on}
                         className={`rounded-full border px-3 py-1.5 text-[12.5px] font-bold transition ${
-                          on ? 'border-ink bg-ink text-volt' : 'border-slate-200 text-slate-600'
+                          on ? 'border-steel-200 bg-panel-hi text-red' : 'border-hair text-steel-400'
                         }`}
                       >
                         {c}
@@ -132,11 +133,11 @@ export function Videos() {
                   type="button"
                   onClick={async () => {
                     setSending(v.id);
-                    await reviewVideo(v.id, { coachNote: s.note, cues: s.cues, rating: s.rating });
+                    await reviewVideo(v.id, { coachNote: s.note, cues: s.cues, rating: s.rating ?? 'fix' });
                     setSending(null);
                   }}
-                  disabled={sending === v.id || (!s.note.trim() && s.cues.length === 0)}
-                  className="btn-volt mt-3 w-full"
+                  disabled={sending === v.id || !s.rating || (!s.note.trim() && s.cues.length === 0)}
+                  className="btn-red mt-3 w-full"
                 >
                   {sending === v.id ? 'Sending…' : 'Send feedback'}
                 </button>
@@ -153,24 +154,24 @@ export function Videos() {
             {reviewed.map((v) => {
               const client = clients.find((c) => c.id === v.clientId);
               return (
-                <li key={v.id} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+                <li key={v.id} className="rounded-xl border border-hair bg-panel px-4 py-3">
                   <div className="flex items-center gap-2">
                     <span className="text-[14px] font-extrabold">{getExercise(v.exerciseId).name}</span>
-                    <span className="num text-[12px] font-semibold text-slate-500">{client?.name.split(' ')[0]}</span>
+                    <span className="num text-[12px] font-semibold text-steel-500">{client?.name.split(' ')[0]}</span>
                     <span
                       className={`chip ml-auto ${
                         v.rating === 'good'
-                          ? 'bg-volt-soft text-[#4B6A00]'
+                          ? 'bg-panel-hi text-chrome'
                           : v.rating === 'stop'
-                            ? 'bg-coral-soft text-coral-dark'
-                            : 'bg-amber-soft text-[#8A5D00]'
+                            ? 'bg-red-soft text-red-300'
+                            : 'bg-amber-soft text-amber'
                       }`}
                     >
                       {v.rating}
                     </span>
                   </div>
                   {v.cues && v.cues.length > 0 && (
-                    <p className="mt-1 text-[12.5px] text-slate-500">{v.cues.join(' · ')}</p>
+                    <p className="mt-1 text-[12.5px] text-steel-500">{v.cues.join(' · ')}</p>
                   )}
                 </li>
               );

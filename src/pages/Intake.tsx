@@ -125,7 +125,7 @@ export function Intake() {
     <div className="mx-auto max-w-xl space-y-4">
       <header>
         <p className="kicker">New client</p>
-        <h1 className="mt-1 text-[32px] font-extrabold leading-none tracking-[-0.035em]">Intake</h1>
+        <h1 className="display mt-1.5 text-[34px] leading-[0.92]">Intake</h1>
       </header>
 
       <Card>
@@ -162,7 +162,7 @@ export function Intake() {
                   type="button"
                   onClick={() => setForm({ ...form, sex: s })}
                   aria-pressed={form.sex === s}
-                  className={`btn flex-1 ${form.sex === s ? 'btn-ink' : 'btn-ghost'}`}
+                  className={`btn flex-1 ${form.sex === s ? 'btn-steel' : 'btn-ghost'}`}
                 >
                   {s === 'f' ? 'Female' : 'Male'}
                 </button>
@@ -182,20 +182,20 @@ export function Intake() {
               onClick={() => setForm({ ...form, goal: g.id })}
               aria-pressed={form.goal === g.id}
               className={`rounded-xl border-2 px-4 py-3 text-left transition ${
-                form.goal === g.id ? 'border-volt-dark bg-volt-soft' : 'border-slate-200 bg-white hover:border-slate-300'
+                form.goal === g.id ? 'border-red bg-red-soft' : 'border-hair bg-panel hover:border-hair-hi'
               }`}
             >
               <span className="block text-[15px] font-extrabold">{g.label}</span>
-              <span className="mt-0.5 block text-[12.5px] text-slate-600">{g.sub}</span>
+              <span className="mt-0.5 block text-[12.5px] text-steel-400">{g.sub}</span>
             </button>
           ))}
         </div>
       </Card>
 
       {/* ---- Screening ---- */}
-      <Card className={blocked ? '!border-coral !border-2' : ''}>
+      <Card className={blocked ? '!border-red !border-2' : ''}>
         <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-volt">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-panel-hi text-red">
             <Icon name="shield" className="h-4 w-4" />
           </span>
           <p className="kicker">Screening · any yes stops the program</p>
@@ -205,7 +205,7 @@ export function Intake() {
           {SCREEN_QUESTIONS.map((q) => {
             const yes = !!screening[q.key];
             return (
-              <li key={q.key} className="flex items-center gap-3 rounded-xl border border-slate-200 px-3.5 py-2.5">
+              <li key={q.key} className="flex items-center gap-3 rounded-xl border border-hair px-3.5 py-2.5">
                 <span className="min-w-0 flex-1 text-[13.5px] leading-snug">{q.text}</span>
                 <div className="flex shrink-0 gap-1">
                   {[false, true].map((v) => (
@@ -221,9 +221,9 @@ export function Intake() {
                       className={`h-9 w-12 rounded-lg border-2 text-[12.5px] font-extrabold transition ${
                         yes === v
                           ? v
-                            ? 'border-coral bg-coral text-white'
-                            : 'border-ink bg-ink text-white'
-                          : 'border-slate-200 bg-white text-slate-500'
+                            ? 'border-red bg-red text-ink'
+                            : 'border-steel-200 bg-panel-hi text-steel-100'
+                          : 'border-hair bg-panel text-steel-500'
                       }`}
                     >
                       {v ? 'Yes' : 'No'}
@@ -242,15 +242,15 @@ export function Intake() {
                 Clearance recorded. The flags stay on file.
               </Callout>
             ) : (
-              <div className="rounded-xl border-2 border-coral bg-coral-soft p-4">
-                <p className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-wide text-coral-dark">
+              <div className="rounded-xl border-2 border-red bg-red-soft p-4">
+                <p className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-wide text-red-300">
                   <Icon name="alert" className="h-4 w-4" />
                   Program generation blocked
                 </p>
                 <p className="mt-1.5 text-[14px] font-bold">
                   {flaggedKeys.length} answer{flaggedKeys.length > 1 ? 's' : ''} need medical clearance first.
                 </p>
-                <button type="button" onClick={() => setCleared(true)} className="btn-ink mt-3">
+                <button type="button" onClick={() => setCleared(true)} className="btn-steel mt-3">
                   <Icon name="check" className="h-4 w-4" />
                   Record clearance
                 </button>
@@ -278,7 +278,7 @@ export function Intake() {
                   }}
                   aria-pressed={form.daysPerWeek === d}
                   className={`num h-11 flex-1 rounded-lg border-2 text-[15px] font-extrabold ${
-                    form.daysPerWeek === d ? 'border-ink bg-ink text-white' : 'border-slate-200 bg-white text-slate-500'
+                    form.daysPerWeek === d ? 'border-steel-200 bg-panel-hi text-steel-100' : 'border-hair bg-panel text-steel-500'
                   }`}
                 >
                   {d}
@@ -296,7 +296,7 @@ export function Intake() {
                   onClick={() => setForm({ ...form, ceiling: m })}
                   aria-pressed={form.ceiling === m}
                   className={`num h-11 flex-1 rounded-lg border-2 text-[14px] font-extrabold ${
-                    form.ceiling === m ? 'border-ink bg-ink text-white' : 'border-slate-200 bg-white text-slate-500'
+                    form.ceiling === m ? 'border-steel-200 bg-panel-hi text-steel-100' : 'border-hair bg-panel text-steel-500'
                   }`}
                 >
                   {m}
@@ -321,7 +321,7 @@ export function Intake() {
                   }}
                   aria-pressed={on}
                   className={`rounded-full border-2 px-3.5 py-2 text-[13px] font-bold transition ${
-                    on ? 'border-ink bg-ink text-volt' : 'border-slate-200 bg-white text-slate-600'
+                    on ? 'border-steel-200 bg-panel-hi text-red' : 'border-hair bg-panel text-steel-400'
                   }`}
                 >
                   {EQUIPMENT_LABEL[eq]}
@@ -346,7 +346,7 @@ export function Intake() {
                   }}
                   aria-pressed={on}
                   className={`rounded-full border-2 px-3.5 py-2 text-[13px] font-bold transition ${
-                    on ? 'border-coral bg-coral text-white' : 'border-slate-200 bg-white text-slate-600'
+                    on ? 'border-red bg-red text-ink' : 'border-hair bg-panel text-steel-400'
                   }`}
                 >
                   {PAIN_LABEL[p]}
@@ -366,10 +366,10 @@ export function Intake() {
             { label: 'Target', value: `${targets.target}`, sub: `kcal · ${goalMeta.rate} lb/wk` },
             { label: 'Protein', value: `${targets.protein} g`, sub: 'per day' },
           ].map((t) => (
-            <div key={t.label} className="rounded-xl bg-slate-50 px-3.5 py-3">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">{t.label}</p>
+            <div key={t.label} className="rounded-xl bg-panel-hi px-3.5 py-3">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-steel-500">{t.label}</p>
               <p className="num mt-1 text-[20px] font-extrabold leading-none">{t.value}</p>
-              <p className="mt-1 text-[11px] leading-snug text-slate-500">{t.sub}</p>
+              <p className="mt-1 text-[11px] leading-snug text-steel-500">{t.sub}</p>
             </div>
           ))}
         </div>
@@ -378,13 +378,13 @@ export function Intake() {
             Raised to the {targets.floor} kcal floor.
           </Callout>
         ) : (
-          <p className="mt-3 text-[12.5px] text-slate-500">Floor: {targets.floor} kcal.</p>
+          <p className="mt-3 text-[12.5px] text-steel-500">Floor: {targets.floor} kcal.</p>
         )}
       </Card>
 
       {/* ---- Generate ---- */}
       {!generated ? (
-        <button type="button" onClick={() => setGenerated(true)} disabled={!ready} className="btn-volt w-full">
+        <button type="button" onClick={() => setGenerated(true)} disabled={!ready} className="btn-red w-full">
           <Icon name="bolt" className="h-4 w-4" />
           Generate the first block
         </button>
@@ -395,18 +395,18 @@ export function Intake() {
       ) : (
         preview && (
           <div className="animate-pop space-y-4">
-            <Card className="!border-2 !border-ink">
+            <Card className="!border-2 !border-steel-200">
               <h2 className="text-[21px] font-extrabold tracking-[-0.02em]">{preview.block.name}</h2>
-              <p className="num mt-1 text-[13px] font-semibold text-slate-500">
+              <p className="num mt-1 text-[13px] font-semibold text-steel-500">
                 {preview.block.weeks} weeks · {preview.block.daysPerWeek} days · deload week{' '}
                 {preview.block.deloadWeek}
               </p>
 
               <ul className="mt-4 space-y-3">
                 {preview.sessions.map((s, i) => (
-                  <li key={i} className="rounded-xl border border-slate-200 p-3.5">
+                  <li key={i} className="rounded-xl border border-hair p-3.5">
                     <div className="flex flex-wrap items-baseline gap-2">
-                      <span className="chip bg-slate-100 text-slate-700">{s.dayLabel}</span>
+                      <span className="chip bg-panel-hi text-steel-300">{s.dayLabel}</span>
                       <span className="text-[14.5px] font-extrabold">{s.focus}</span>
                     </div>
                     <ul className="mt-2 space-y-1">
@@ -417,9 +417,9 @@ export function Intake() {
                           <li key={j} className="flex items-baseline gap-2 text-[13px]">
                             <span className="min-w-0 flex-1 truncate font-semibold">{m.name}</span>
                             {ex.originalExerciseId && (
-                              <span className="chip bg-teal/15 text-teal-dark">swapped</span>
+                              <span className="chip bg-ember/15 text-ember">swapped</span>
                             )}
-                            <span className="num shrink-0 font-bold text-slate-600">
+                            <span className="num shrink-0 font-bold text-steel-400">
                               {w.length} × {w[0]?.targetReps}
                               {w[0]?.load ? ` @ ${w[0].load} lb` : ''}
                             </span>
@@ -437,7 +437,7 @@ export function Intake() {
                 <strong>{preview.draftClient.name} is on the roster.</strong>
               </Callout>
             ) : (
-              <button type="button" onClick={save} disabled={saving} className="btn-ink w-full">
+              <button type="button" onClick={save} disabled={saving} className="btn-steel w-full">
                 {saving ? 'Assigning…' : 'Assign and add to roster'}
                 {!saving && <Icon name="arrow" className="h-4 w-4" />}
               </button>

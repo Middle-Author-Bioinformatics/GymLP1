@@ -2,18 +2,32 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ReadinessRing } from '../components/Chart';
 import { Icon } from '../components/Icon';
+import { StreakFlame, streakLabel } from '../components/StreakFlame';
 import { Card, SegmentedScale } from '../components/ui';
 import { getExercise } from '../data/exercises';
 import { fmtDate, iso, TODAY } from '../lib/history';
 import { useStore } from '../lib/store';
 import { estimatedMinutes, readinessLabel } from '../lib/training';
 
+/**
+ * Readiness inputs, worded as measurements rather than moods. Same five values
+ * the scoring function has always taken — sleep duration and quality, soreness,
+ * drive, outside load — just named for what they are.
+ */
+const INPUTS = [
+  ['Sleep quality', 'sleepQuality', 'Broken', 'Solid'],
+  ['Soreness', 'soreness', 'None', 'Severe'],
+  ['Drive', 'energy', 'Flat', 'Primed'],
+  ['Outside load', 'stress', 'Light', 'Heavy'],
+] as const;
+
 export function Today() {
-  const { me, histories, todayReadiness, submitReadiness, todaySession } = useStore();
+  const { me, histories, analytics, todayReadiness, submitReadiness, todaySession } = useStore();
   const navigate = useNavigate();
   const [form, setForm] = useState({ sleepHours: 7, sleepQuality: 3, soreness: 2, energy: 3, stress: 2 });
   const [saving, setSaving] = useState(false);
   const block = histories[me.id]?.block;
+  const streak = analytics[me.id]?.weekStreak ?? 0;
 
   async function submit() {
     setSaving(true);
@@ -25,19 +39,30 @@ export function Today() {
     <div className="mx-auto max-w-xl space-y-4">
       <header className="animate-fade-up">
         <p className="kicker">{fmtDate(iso(TODAY), { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-        <h1 className="mt-1 text-[32px] font-extrabold leading-none tracking-[-0.035em]">
+        <h1 className="display mt-1.5 text-balance text-[30px] leading-[0.94] text-steel-100 sm:text-[38px]">
           {todaySession ? todaySession.focus : 'Rest day'}
         </h1>
-        {todaySession && block && (
-          <p className="num mt-1.5 text-[13px] font-semibold text-slate-500">
-            Week {todaySession.week} of {block.weeks} · ~{estimatedMinutes(todaySession)} min
-          </p>
-        )}
+        <div className="mt-2 flex items-center gap-3">
+          {todaySession && block && (
+            <p className="num text-[13px] font-semibold text-steel-500">
+              Week {todaySession.week} of {block.weeks} · ~{estimatedMinutes(todaySession)} min
+            </p>
+          )}
+          {streak > 0 && (
+            <span className="flex items-center gap-1.5">
+              <StreakFlame weeks={streak} className="h-5 w-5" />
+              <span className="num text-[13px] font-bold text-steel-400">
+                {streak}w · {streakLabel(streak)}
+              </span>
+            </span>
+          )}
+        </div>
       </header>
 
       {!todayReadiness ? (
         <Card className="animate-fade-up">
-          <h2 className="text-[19px] font-extrabold tracking-[-0.02em]">How are you today?</h2>
+          <p className="kicker">Sets today&apos;s loads</p>
+          <h2 className="display mt-1 text-[22px] text-steel-100">Readiness check</h2>
 
           <div className="mt-4 flex items-center justify-between">
             <span className="text-[14px] font-bold">Sleep</span>
@@ -63,14 +88,7 @@ export function Today() {
           </div>
 
           <div className="mt-4 space-y-3.5">
-            {(
-              [
-                ['Sleep quality', 'sleepQuality', 'Terrible', 'Great', false],
-                ['Soreness', 'soreness', 'None', 'Wrecked', true],
-                ['Energy', 'energy', 'Empty', 'Buzzing', false],
-                ['Stress', 'stress', 'Calm', 'Maxed', true],
-              ] as const
-            ).map(([label, key, low, high, invert]) => (
+            {INPUTS.map(([label, key, low, high]) => (
               <div key={key}>
                 <p className="mb-1.5 text-[13px] font-bold">{label}</p>
                 <SegmentedScale
@@ -78,25 +96,24 @@ export function Today() {
                   onChange={(v) => setForm((f) => ({ ...f, [key]: v }))}
                   low={low}
                   high={high}
-                  invert={invert}
                 />
               </div>
             ))}
           </div>
 
-          <button type="button" onClick={submit} disabled={saving} className="btn-volt mt-5 w-full">
-            {saving ? 'Scoring…' : 'Done'}
+          <button type="button" onClick={submit} disabled={saving} className="btn-red mt-5 w-full">
+            {saving ? 'Scoring…' : 'Set my loads'}
           </button>
         </Card>
       ) : (
-        <Card className="animate-pop !border-ink !bg-ink text-white">
+        <Card className="animate-pop !border-hair-hi !bg-panel-hi text-steel-100">
           <div className="flex items-center gap-4">
             <ReadinessRing score={todayReadiness.score} size={96} />
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-volt">
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-red">
                 {readinessLabel(todayReadiness.score).label}
               </p>
-              <p className="mt-1 text-[17px] font-bold leading-snug">
+              <p className="display mt-1 text-[24px] leading-none">
                 {todayReadiness.loadFactor === 1
                   ? 'Full loads'
                   : todayReadiness.loadFactor > 1
@@ -110,7 +127,7 @@ export function Today() {
 
       {todaySession && (
         <Card>
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-hair">
             {todaySession.exercises.map((ex, i) => {
               const working = ex.sets.filter((s) => !s.isWarmup);
               return (
@@ -118,7 +135,7 @@ export function Today() {
                   <span className="min-w-0 flex-1 text-[15px] font-bold leading-snug">
                     {getExercise(ex.exerciseId).name}
                   </span>
-                  <span className="num shrink-0 text-[14px] font-extrabold text-slate-600">
+                  <span className="num shrink-0 text-[14px] font-extrabold text-steel-400">
                     {working.length} × {working[0]?.targetReps}
                     {working[0]?.load ? ` · ${working[0].load}` : ''}
                   </span>
@@ -131,7 +148,7 @@ export function Today() {
             type="button"
             onClick={() => navigate('/log')}
             disabled={!todayReadiness}
-            className="btn-volt mt-4 w-full"
+            className="btn-red mt-4 w-full"
           >
             <Icon name="play" className="h-4 w-4" />
             Start

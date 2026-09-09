@@ -1,6 +1,7 @@
 import { TRAINER } from '../data/clients';
 import { getExercise } from '../data/exercises';
 import type { ClientHistory } from './history';
+import { ASYMMETRY_FLAG_PCT, balanceAsymmetryPct, waistToHeight } from './benchmarks';
 import type { Alert, Client, ClientAnalytics, DraftMessage } from './types';
 
 /**
@@ -64,6 +65,36 @@ export function buildAlerts(
         detail: a.churnReasons.join(' · '),
         action: 'Send a re-engagement message',
       });
+    }
+
+    /* Benchmarks. A left/right balance gap is worth a movement screen long
+     * before it is worth a diagnosis, so this is a nudge, not a red banner. */
+    const latest = h.measurements[h.measurements.length - 1];
+    if (latest) {
+      const gap = balanceAsymmetryPct(latest);
+      if (gap >= ASYMMETRY_FLAG_PCT) {
+        alerts.push({
+          id: `al_balance_${client.id}`,
+          clientId: client.id,
+          kind: 'benchmark',
+          severity: gap >= 25 ? 'medium' : 'low',
+          title: `Balance gap ${Math.round(gap)}% between legs`,
+          detail: `Single-leg stance came in at ${latest.balanceLSec}s left and ${latest.balanceRSec}s right. A gap above ${ASYMMETRY_FLAG_PCT}% of the better leg is worth a screen before unilateral work gets heavier.`,
+          action: 'Add a single-leg screen to the next session',
+        });
+      }
+      const whtr = waistToHeight(client, latest);
+      if (whtr >= 0.5 && client.goal === 'fat-loss') {
+        alerts.push({
+          id: `al_whtr_${client.id}`,
+          clientId: client.id,
+          kind: 'benchmark',
+          severity: 'low',
+          title: `Waist-to-height ${whtr.toFixed(2)}`,
+          detail: 'Above the 0.5 boundary that most guidance uses. The direction of travel is the useful part, not the number.',
+          action: 'Show the benchmark trend at the next check-in',
+        });
+      }
     }
 
     if (a.needsDeload) {

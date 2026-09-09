@@ -19,18 +19,18 @@ function RestTimer({ seconds, onDone }: { seconds: number; onDone: () => void })
     return () => clearTimeout(t);
   }, [left, onDone]);
   return (
-    <div className="animate-pop rounded-2xl bg-ink p-4 text-white">
+    <div className="animate-pop rounded-2xl bg-panel-hi p-4 text-steel-100">
       <div className="flex items-center justify-between">
         <p className="num text-[34px] font-extrabold leading-none">
           {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
         </p>
-        <button type="button" onClick={onDone} className="text-[13px] font-bold text-volt">
+        <button type="button" onClick={onDone} className="text-[13px] font-bold text-red">
           Skip
         </button>
       </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15">
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-steel-100/10">
         <div
-          className="h-full rounded-full bg-volt transition-all duration-1000 ease-linear"
+          className="h-full rounded-full bg-red transition-all duration-1000 ease-linear"
           style={{ width: `${(left / seconds) * 100}%` }}
         />
       </div>
@@ -79,7 +79,7 @@ export function Log() {
     return (
       <div className="mx-auto max-w-xl space-y-4">
         <Empty icon="moon" title="Check in first" note="Your loads come from the check-in." />
-        <button type="button" onClick={() => navigate('/')} className="btn-ink w-full">
+        <button type="button" onClick={() => navigate('/')} className="btn-steel w-full">
           Go to check-in
         </button>
       </div>
@@ -94,14 +94,14 @@ export function Log() {
       <div className="mx-auto max-w-xl space-y-4">
         <header>
           <p className="kicker">Done</p>
-          <h1 className="mt-1 text-[30px] font-extrabold leading-none tracking-[-0.035em]">
+          <h1 className="display mt-1.5 text-[34px] leading-[0.92]">
             {sessionTonnage(session).toLocaleString()} lb moved
           </h1>
         </header>
 
         <Card>
           <p className="kicker">Next time</p>
-          <ul className="mt-2 divide-y divide-slate-100">
+          <ul className="mt-2 divide-y divide-hair">
             {session.exercises.map((ex, i) => {
               const m = getExercise(ex.exerciseId);
               const logged = ex.logged.filter(Boolean);
@@ -115,8 +115,8 @@ export function Log() {
               return (
                 <li key={i} className="flex items-center gap-3 py-2.5">
                   <span className="min-w-0 flex-1 text-[14.5px] font-bold">{m.name}</span>
-                  {next.action === 'add-load' && <Icon name="plus" className="h-4 w-4 text-volt-dark" strokeWidth={3} />}
-                  {next.action === 'deload' && <Icon name="minus" className="h-4 w-4 text-coral-dark" strokeWidth={3} />}
+                  {next.action === 'add-load' && <Icon name="plus" className="h-4 w-4 text-red" strokeWidth={3} />}
+                  {next.action === 'deload' && <Icon name="minus" className="h-4 w-4 text-red-300" strokeWidth={3} />}
                   <span className="num shrink-0 text-[14px] font-extrabold">
                     {next.nextLoad > 0 ? `${next.nextLoad} × ${next.nextReps}` : `${next.nextReps} reps`}
                   </span>
@@ -126,7 +126,7 @@ export function Log() {
           </ul>
         </Card>
 
-        <button type="button" onClick={() => navigate('/progress')} className="btn-ink w-full">
+        <button type="button" onClick={() => navigate('/progress')} className="btn-steel w-full">
           See progress
         </button>
       </div>
@@ -146,10 +146,10 @@ export function Log() {
   return (
     <div className="mx-auto max-w-xl space-y-4 pb-4">
       <div className="flex items-center gap-3">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
-          <div className="h-full rounded-full bg-volt transition-all" style={{ width: `${(doneSets / totalSets) * 100}%` }} />
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-hair">
+          <div className="h-full rounded-full bg-red transition-all" style={{ width: `${(doneSets / totalSets) * 100}%` }} />
         </div>
-        <span className="num text-[12px] font-bold text-slate-500">
+        <span className="num text-[12px] font-bold text-steel-500">
           {doneSets}/{totalSets}
         </span>
       </div>
@@ -160,7 +160,7 @@ export function Log() {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h1 className="text-[24px] font-extrabold leading-tight tracking-[-0.03em]">{meta.name}</h1>
-                <p className="num mt-0.5 text-[13px] font-bold text-slate-500">
+                <p className="num mt-0.5 text-[13px] font-bold text-steel-500">
                   {working.length} × {target?.targetReps}
                   {target && target.repRangeTop > target.targetReps ? `–${target.repRangeTop}` : ''} @ RPE{' '}
                   {target?.targetRpe}
@@ -187,10 +187,10 @@ export function Log() {
                         swapExercise(index, s.exercise.id);
                         setShowSwap(false);
                       }}
-                      className="flex w-full items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-3 text-left text-[14px] font-bold transition hover:border-ink"
+                      className="flex w-full items-center gap-2 rounded-xl border border-hair px-3.5 py-3 text-left text-[14px] font-bold transition hover:border-steel-500"
                     >
                       <span className="min-w-0 flex-1">{s.exercise.name}</span>
-                      <Icon name="arrow" className="h-4 w-4 shrink-0 text-slate-300" />
+                      <Icon name="arrow" className="h-4 w-4 shrink-0 text-steel-700" />
                     </button>
                   </li>
                 ))}
@@ -198,7 +198,7 @@ export function Log() {
             )}
 
             {lastTime && (
-              <p className="num mt-3 text-[13px] font-bold text-slate-500">
+              <p className="num mt-3 text-[13px] font-bold text-steel-500">
                 Last time {lastTime.load} × {lastTime.reps} @ RPE {lastTime.rpe}
               </p>
             )}
@@ -212,21 +212,21 @@ export function Log() {
                     key={i}
                     className={`flex items-center gap-3 rounded-xl border-2 px-4 py-3 ${
                       done
-                        ? 'border-volt-dark/40 bg-volt-soft'
+                        ? 'border-red/40 bg-red-soft'
                         : current
-                          ? 'border-ink'
-                          : 'border-slate-200 opacity-50'
+                          ? 'border-steel-200'
+                          : 'border-hair opacity-50'
                     }`}
                   >
-                    <span className="num w-4 shrink-0 text-[13px] font-extrabold text-slate-500">{i + 1}</span>
+                    <span className="num w-4 shrink-0 text-[13px] font-extrabold text-steel-500">{i + 1}</span>
                     <span className="num flex-1 text-[15px] font-extrabold">
                       {done ? `${done.load} × ${done.reps}` : s.load > 0 ? `${s.load} × ${s.targetReps}` : `${s.targetReps} reps`}
                     </span>
-                    {done && <span className="num text-[13px] font-bold text-slate-500">RPE {done.rpe}</span>}
+                    {done && <span className="num text-[13px] font-bold text-steel-500">RPE {done.rpe}</span>}
                     {done && (
-                      <span className="num text-[12px] font-bold text-slate-400">{e1rm(done.load, done.reps, done.rpe)}</span>
+                      <span className="num text-[12px] font-bold text-steel-600">{e1rm(done.load, done.reps, done.rpe)}</span>
                     )}
-                    {done && <Icon name="check" className="h-4 w-4 shrink-0 text-volt-dark" strokeWidth={3} />}
+                    {done && <Icon name="check" className="h-4 w-4 shrink-0 text-red" strokeWidth={3} />}
                   </li>
                 );
               })}
@@ -265,14 +265,14 @@ export function Log() {
                       onClick={() => setDraft((d) => (d ? { ...d, rpe: r } : d))}
                       aria-pressed={draft.rpe === r}
                       className={`num h-10 flex-1 rounded-lg border-2 text-[13px] font-extrabold ${
-                        draft.rpe === r ? 'border-ink bg-ink text-white' : 'border-slate-200 text-slate-500'
+                        draft.rpe === r ? 'border-steel-200 bg-panel-hi text-steel-100' : 'border-hair text-steel-500'
                       }`}
                     >
                       {r}
                     </button>
                   ))}
                 </div>
-                <button type="button" onClick={commitSet} className="btn-volt mt-2.5 w-full">
+                <button type="button" onClick={commitSet} className="btn-red mt-2.5 w-full">
                   <Icon name="check" className="h-4 w-4" strokeWidth={2.8} />
                   Log set {nextSetIndex + 1}
                 </button>
@@ -296,7 +296,7 @@ export function Log() {
               <Icon name="arrow" className="h-4 w-4 rotate-180" />
             </button>
             {index < session.exercises.length - 1 ? (
-              <button type="button" onClick={() => setIndex((i) => i + 1)} className="btn-ink flex-1">
+              <button type="button" onClick={() => setIndex((i) => i + 1)} className="btn-steel flex-1">
                 Next
                 <Icon name="arrow" className="h-4 w-4" />
               </button>
@@ -309,7 +309,7 @@ export function Log() {
                   setFinishing(false);
                 }}
                 disabled={finishing || doneSets === 0}
-                className="btn-volt flex-1"
+                className="btn-red flex-1"
               >
                 {finishing ? 'Saving…' : 'Finish'}
               </button>

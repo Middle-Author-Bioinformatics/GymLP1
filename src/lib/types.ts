@@ -121,6 +121,24 @@ export interface CheckIn {
   photoCount?: number;
 }
 
+/**
+ * One quarterly measurement day. Tape, scale, stopwatch, pulse — nothing that
+ * needs hardware the client does not already own.
+ */
+export interface Measurement {
+  date: string;
+  weightLb: number;
+  /** Circumference in inches, for the Navy body-fat estimate. */
+  neckIn: number;
+  waistIn: number;
+  /** Required for the female equation only. */
+  hipIn?: number;
+  /** Single-leg stance, eyes open, best of three, in seconds. */
+  balanceLSec: number;
+  balanceRSec: number;
+  restingHr: number;
+}
+
 export type Goal = 'fat-loss' | 'muscle' | 'strength' | 'general';
 
 export interface Screening {
@@ -164,6 +182,13 @@ export interface Client {
   plan: 'Self-guided' | 'Coached' | 'Hybrid';
 }
 
+/** One scored input to the at-risk number, so the coach can audit the total. */
+export interface RiskFactor {
+  label: string;
+  points: number;
+  detail: string;
+}
+
 export interface ClientAnalytics {
   adherence4wk: number;
   adherenceTrend: number;
@@ -180,6 +205,9 @@ export interface ClientAnalytics {
   recentAvgRpe: number;
   churnRisk: number;
   churnReasons: string[];
+  churnFactors: RiskFactor[];
+  /** Consecutive completed weeks at or above the session target. Feeds the flame. */
+  weekStreak: number;
   plateaus: { exerciseId: string; weeks: number }[];
   needsDeload: boolean;
   blockWeeksRemaining: number;
@@ -197,7 +225,7 @@ export interface DraftMessage {
 export interface Alert {
   id: string;
   clientId: string;
-  kind: 'churn' | 'deload' | 'block-end' | 'plateau' | 'screening' | 'nutrition';
+  kind: 'churn' | 'deload' | 'block-end' | 'plateau' | 'screening' | 'nutrition' | 'benchmark';
   severity: 'high' | 'medium' | 'low';
   title: string;
   detail: string;

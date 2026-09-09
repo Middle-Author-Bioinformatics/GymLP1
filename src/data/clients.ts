@@ -255,4 +255,4 @@ export const CLIENT_SIM: Record<
 
 /** The client whose account the "Client view" tabs render. */
 export const DEMO_CLIENT_ID = 'clt_marisa';
-export const TRAINER = { name: 'Jordan Reese', businessName: 'Iron & Ember Coaching' };
+export const TRAINER = { name: 'Jordan Reese', businessName: 'Iron Lion Training' };

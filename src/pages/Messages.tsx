@@ -24,7 +24,7 @@ export function Messages() {
     <div className="space-y-5">
       <header>
         <p className="kicker">Written from their numbers · waiting on you</p>
-        <h1 className="mt-1 text-[30px] font-extrabold leading-none tracking-[-0.035em]">
+        <h1 className="display mt-1.5 text-[34px] leading-[0.92]">
           {open.length} drafts
         </h1>
       </header>
@@ -39,14 +39,14 @@ export function Messages() {
               <li key={d.id}>
                 <Card>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink text-[12.5px] font-extrabold text-volt">
+                    <span className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-panel-hi text-[12.5px] font-extrabold text-red">
                       {client?.avatarInitials}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-[15px] font-extrabold leading-tight">{client?.name}</p>
-                      <p className="text-[12px] font-bold uppercase tracking-wide text-slate-500">{d.reason}</p>
+                      <p className="text-[12px] font-bold uppercase tracking-wide text-steel-500">{d.reason}</p>
                     </div>
-                    <span className="chip bg-slate-100 text-slate-600">Draft</span>
+                    <span className="chip bg-panel-hi text-steel-400">Draft</span>
                   </div>
 
                   <p className="mt-3 text-[14px] font-extrabold">{d.subject}</p>
@@ -73,7 +73,7 @@ export function Messages() {
                         setSending(null);
                       }}
                       disabled={sending === d.id}
-                      className="btn-volt min-h-[44px] px-4 text-[14px]"
+                      className="btn-red min-h-[44px] px-4 text-[14px]"
                     >
                       {sending === d.id ? 'Sending…' : 'Send it'}
                       {sending !== d.id && <Icon name="send" className="h-4 w-4" />}
@@ -96,12 +96,12 @@ export function Messages() {
             {sent.map((d) => {
               const client = clients.find((c) => c.id === d.clientId);
               return (
-                <li key={d.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
-                  <Icon name="check" className="h-4 w-4 shrink-0 text-volt-dark" strokeWidth={2.8} />
+                <li key={d.id} className="flex items-center gap-3 rounded-xl border border-hair bg-panel px-4 py-3">
+                  <Icon name="check" className="h-4 w-4 shrink-0 text-red" strokeWidth={2.8} />
                   <span className="min-w-0 flex-1 truncate text-[13.5px]">
                     <strong>{client?.name}</strong> — {d.subject}
                   </span>
-                  <span className="chip bg-volt-soft text-[#4B6A00]">Sent</span>
+                  <span className="chip bg-panel-hi text-chrome">Sent</span>
                 </li>
               );
             })}

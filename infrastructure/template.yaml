@@ -311,6 +311,29 @@ Resources:
             Path: /clients/{clientId}/checkins
             Method: GET
 
+  MeasurementsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: measurements.handler
+      Description: Quarterly measurement day — body-fat inputs, balance, resting HR, and history
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TrainerTable
+      Events:
+        Create:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /measurements
+            Method: POST
+        History:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /clients/{clientId}/measurements
+            Method: GET
+
   UploadsFunction:
     Type: AWS::Serverless::Function
     Properties:

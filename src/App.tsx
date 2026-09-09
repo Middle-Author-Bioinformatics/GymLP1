@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Header } from './components/Header';
 import { Icon } from './components/Icon';
+import { LogoMark } from './components/Logo';
 import { IS_LIVE } from './lib/api';
 import { TRAINER_TABS } from './lib/nav';
 import { useStore } from './lib/store';
@@ -25,9 +26,9 @@ function Toasts() {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="flex animate-fade-up items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[13px] font-bold text-white shadow-lift"
+          className="flex animate-fade-up items-center gap-2 rounded-full bg-panel-hi px-4 py-2.5 text-[13px] font-bold text-steel-100 shadow-lift"
         >
-          <Icon name="check" className="h-4 w-4 text-volt" strokeWidth={2.8} />
+          <Icon name="check" className="h-4 w-4 text-red" strokeWidth={2.8} />
           {t.text}
         </div>
       ))}
@@ -37,12 +38,18 @@ function Toasts() {
 
 function Footer() {
   return (
-    <footer className="mt-10 border-t border-slate-200 bg-white">
-      <div className="mx-auto max-w-6xl px-4 py-8">
-        <p className="text-[12.5px] leading-relaxed text-slate-500">
-          Demonstration build. Fictional clients, no medical advice, nothing delivered.{' '}
-          {IS_LIVE ? 'Connected to AWS.' : 'Local demo mode.'}
-        </p>
+    <footer className="mt-10 border-t border-hair bg-panel">
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-8">
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-hair bg-ink">
+          <LogoMark className="h-14 w-14" />
+        </span>
+        <div className="min-w-0">
+          <p className="display text-[15px] leading-none text-steel-200">Iron Lion Training</p>
+          <p className="mt-1.5 text-[12.5px] leading-relaxed text-steel-500">
+            Demonstration build. Fictional clients, no medical advice, nothing delivered.{' '}
+            {IS_LIVE ? 'Connected to AWS.' : 'Local demo mode.'}
+          </p>
+        </div>
       </div>
     </footer>
   );

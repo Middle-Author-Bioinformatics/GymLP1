@@ -54,6 +54,7 @@ export const keys = {
   }),
   readiness: (clientId, date) => ({ PK: `CLIENT#${clientId}`, SK: `READINESS#${date}` }),
   checkin: (clientId, date) => ({ PK: `CLIENT#${clientId}`, SK: `CHECKIN#${date}` }),
+  measurement: (clientId, date) => ({ PK: `CLIENT#${clientId}`, SK: `MEASUREMENT#${date}` }),
   message: (clientId, iso) => ({ PK: `CLIENT#${clientId}`, SK: `MESSAGE#${iso}` }),
   chat: (clientId, iso, msgId) => ({
     PK: `CLIENT#${clientId}`,
