@@ -126,18 +126,23 @@ def dispatch(actor, role, method, path, data):
             cid=field(data,"courseId",64); course(cid)
             if not get(user,"ENROLL#"+cid): put(user,"ENROLL#"+cid,courseId=cid,joinedAt=now())
             return {"courseId":cid}
+    if path=="/unenroll" and method=="POST":
+        cid=field(data,"courseId",64)
+        table.delete_item(Key={"PK":user,"SK":"ENROLL#"+cid})
+        return {"courseId":cid}
     if path=="/workouts":
         if method=="GET": return rows(user,"WORKOUT#")
         if method=="POST":
             name=field(data,"title",100); duration=integer(data,"minutes",1,600)
             note=field(data,"notes",1500,True); effort=integer(data,"effort",1,10)
+            rounds=integer(data,"rounds",0,100) if "rounds" in data else 0
             cid=field(data,"courseId",64,True); lid=field(data,"lessonId",64,True)
             if cid:
                 c=course(cid)
                 if not get(user,"ENROLL#"+cid) or lid not in [x["id"] for x in c["lessons"]]: raise Problem(400,"Enroll in the course first")
             pair=field(data,"pairId",64,True)
             if pair: membership(pair,actor)
-            row={"id":uid(),"title":name,"minutes":duration,"effort":effort,"notes":note,"courseId":cid,"lessonId":lid,"at":now(),"author":actor}
+            row={"id":uid(),"title":name,"minutes":duration,"effort":effort,"rounds":rounds,"notes":note,"courseId":cid,"lessonId":lid,"at":now(),"author":actor}
             put(user,"WORKOUT#"+row["at"]+"#"+row["id"],**row)
             if pair: put("PAIR#"+pair,"WORKOUT#"+row["at"]+"#"+row["id"],**row)
             return row
