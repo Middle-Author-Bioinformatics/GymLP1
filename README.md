@@ -1,3 +1,9 @@
+# Iron Lion Training — martial arts coaching workspace
+
+The live workspace is now the default entry point. See [Coaching workspace deployment](infrastructure/coach/README.md) for the new authenticated AWS stack, course enrollment, lessons, workout logging, messaging and private videos. The original fictional demonstration remains at `/?demo=1`.
+
+---
+
 # Iron Lion Training — virtual AI personal trainer demo
 
 A working demonstration of an AI-assisted personal training platform, built as two
