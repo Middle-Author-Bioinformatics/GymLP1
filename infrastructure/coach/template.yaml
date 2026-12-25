@@ -131,6 +131,14 @@ Resources:
             ApiId: !Ref Api
             Path: /{proxy+}
             Method: ANY
+        Preflight:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /{proxy+}
+            Method: OPTIONS
+            Auth:
+              Authorizer: NONE
 Outputs:
   CoachApiUrl:
     Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com/prod'
