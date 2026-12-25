@@ -5,6 +5,55 @@ os.environ.update(TABLE_NAME="test", VIDEO_BUCKET="test", AWS_DEFAULT_REGION="us
                   AWS_ACCESS_KEY_ID="fake", AWS_SECRET_ACCESS_KEY="fake", AWS_EC2_METADATA_DISABLED="true")
 import app
 
+
+class PreflightTests(unittest.TestCase):
+    paths = ("/me", "/courses", "/enrollments", "/workouts", "/pairs/example/messages")
+
+    @staticmethod
+    def event(method, path):
+        return {
+            "version": "2.0",
+            "rawPath": "/prod" + path,
+            "requestContext": {"http": {"method": method, "path": "/prod" + path}},
+            "headers": {
+                "origin": "https://example.amplifyapp.com",
+                "access-control-request-method": "GET",
+                "access-control-request-headers": "authorization,content-type",
+            },
+        }
+
+    def test_preflight_returns_empty_success_before_auth_or_dispatch(self):
+        with patch.object(app, "identity") as identity, patch.object(app, "dispatch") as dispatch:
+            for path in self.paths:
+                for requested in ("GET", "POST"):
+                    with self.subTest(path=path, requested=requested):
+                        event = self.event("OPTIONS", path)
+                        event["headers"]["access-control-request-method"] = requested
+                        result = app.handler(event, None)
+                        self.assertEqual(result["statusCode"], 204)
+                        self.assertEqual(result["body"], "")
+            identity.assert_not_called()
+            dispatch.assert_not_called()
+
+    def test_actual_requests_still_require_auth_even_with_preflight_headers(self):
+        with patch.object(app, "dispatch") as dispatch:
+            for path in self.paths:
+                for method in ("GET", "POST"):
+                    with self.subTest(path=path, method=method):
+                        result = app.handler(self.event(method, path), None)
+                        self.assertEqual(result["statusCode"], 401)
+            dispatch.assert_not_called()
+
+    def test_authenticated_request_reaches_workspace(self):
+        event = self.event("GET", "/me")
+        event["requestContext"]["authorizer"] = {
+            "jwt": {"claims": {"sub": "student", "token_use": "access"}}
+        }
+        with patch.object(app, "dispatch", return_value={}) as dispatch:
+            self.assertEqual(app.handler(event, None)["statusCode"], 200)
+            dispatch.assert_called_once_with("student", "client", "GET", "/me", {})
+
+
 class SecurityTests(unittest.TestCase):
     def test_identity_from_verified_claims_only(self):
         with self.assertRaises(app.Problem):

@@ -236,8 +236,11 @@ def dispatch(actor, role, method, path, data):
 
 def handler(event, context):
     try:
+        method = event.get("requestContext", {}).get("http", {}).get("method")
+        # Browser preflight carries no token. API Gateway adds the configured CORS headers.
+        if method == "OPTIONS":
+            return {"statusCode": 204, "body": ""}
         actor,role=identity(event)
-        method=event["requestContext"]["http"]["method"]
         path=event["requestContext"]["http"]["path"]
         # HTTP API v2 rawPath omits the stage on custom domains.
         path=event.get("rawPath",path)
